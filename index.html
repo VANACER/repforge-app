@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>RepForge | Calisthenics & Workout Tracker</title>
+    
+    <!-- Dynamic PWA Web Manifest via Data URI for standalone Android installation -->
+    <link rel="manifest" id="pwa-manifest">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        zinc: {
+                            850: '#1f1f23',
+                            925: '#111114',
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom Scrollbar & Tap Highlight Removal for Native Android Feel -->
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
+            overscroll-behavior-y: none;
+        }
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Native date/time input dark mode styling */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.7;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col items-center selection:bg-emerald-500 selection:text-zinc-950">
+
+    <!-- Main Mobile App Container (Constrained nicely on desktop, full width on Android) -->
+    <div class="w-full max-w-md min-h-screen bg-zinc-950 flex flex-col relative pb-24 border-x border-zinc-900/80 shadow-2xl">
+        
+        <!-- Top App Header -->
+        <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <!-- Dumbbell / Calisthenics SVG Icon -->
+                    <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11M6.5 17.5h11M4 9v6m16-6v6M2 10.5v3m20-3v3M9 6.5v11m6-11v11"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-none">RepForge</h1>
+                    <p id="current-time-badge" class="text-[11px] font-medium text-emerald-400 mt-1 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="live-period-text">Detecting time...</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <!-- Quick Next Alarm Header Pill -->
+                <button onclick="switchTab('alarms')" id="header-next-alarm-pill" class="hidden sm:flex items-center gap-1 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-400 transition">
+                    <span>⏰</span>
+                    <span id="header-next-alarm-text">--:--</span>
+                </button>
+
+                <!-- Discreet Android APK / Install Guide Button -->
+                <button onclick="openApkModal()" aria-label="Android Install & APK Guide" class="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 active:scale-95 transition text-zinc-300 border border-zinc-800 px-3 py-2 rounded-xl text-xs font-semibold shadow-sm">
+                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/>
+                    </svg>
+                    <span>APK</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Next Scheduled Alarm Quick-Status Banner -->
+        <div id="next-alarm-status-bar" onclick="switchTab('alarms')" class="cursor-pointer bg-zinc-900/90 hover:bg-zinc-900 border-b border-zinc-800/80 px-4 py-2 flex items-center justify-between text-[11px] transition">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" id="next-alarm-dot"></span>
+                <span class="text-zinc-400 font-medium shrink-0">Next Alarm:</span>
+                <span id="banner-next-alarm-info" class="font-bold text-zinc-200 truncate">No active alarms set</span>
+            </div>
+            <span class="text-emerald-400 font-semibold shrink-0 ml-2">Manage →</span>
+        </div>
+
+        <!-- Toast Notification Banner (Replaces alert) -->
+        <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2 w-[90%] max-w-sm">
+            <div class="bg-zinc-900 border border-emerald-500/40 text-zinc-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+                <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <p id="toast-message" class="text-xs font-medium text-zinc-200">Workout logged!</p>
+            </div>
+        </div>
+
+        <!-- TAB 1: WORKOUT & QUICK LOG VIEW -->
+        <main id="view-log" class="flex-1 px-4 pt-4 space-y-5">
+            
+            <!-- Summary Dashboard Toggle & Cards -->
+            <section aria-label="Workout Summary Dashboard">
+                <div class="flex items-center justify-between mb-2.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Performance Totals</h2>
+                    <div class="bg-zinc-900 p-0.5 rounded-xl border border-zinc-800 flex text-xs font-semibold">
+                        <button id="btn-period-today" onclick="setDashboardPeriod('today')" class="px-3 py-1 rounded-lg bg-zinc-800 text-white shadow transition">Today</button>
+                        <button id="btn-period-week" onclick="setDashboardPeriod('week')" class="px-3 py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition">7 Days</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <!-- Pushups Card -->
+                    <div class="bg-zinc-900/90 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute -right-2 -top-2 w-12 h-12 bg-emerald-500/10 rounded-full blur-md"></div>
+                        <span class="text-[11px] font-semibold text-zinc-400">Pushups</span>
+                        <div class="mt-2 flex items-baseline gap-1">
+                            <span id="stat-pushups" class="text-2xl font-extrabold text-emerald-400 tracking-tight">0</span>
+                            <span class="text-[10px] text-zinc-500 font-medium">reps</span>
+                        </div>
+                        <span id="stat-pushups-sets" class="text-[10px] text-zinc-500 mt-1">0 sets</span>
+                    </div>
+
+                    <!-- Pullups Card -->
+                    <div class="bg-zinc-900/90 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute -right-2 -top-2 w-12 h-12 bg-sky-500/10 rounded-full blur-md"></div>
+                        <span class="text-[11px] font-semibold text-zinc-400">Pullups</span>
+                        <div class="mt-2 flex items-baseline gap-1">
+                            <span id="stat-pullups" class="text-2xl font-extrabold text-sky-400 tracking-tight">0</span>
+                            <span class="text-[10px] text-zinc-500 font-medium">reps</span>
+                        </div>
+                        <span id="stat-pullups-sets" class="text-[10px] text-zinc-500 mt-1">0 sets</span>
+                    </div>
+
+                    <!-- Total Workouts Card -->
+                    <div class="bg-zinc-900/90 border border-zinc-800/90 rounded-2xl p-3.5 flex flex-col justify-between relative overflow-hidden">
+                        <div class="absolute -right-2 -top-2 w-12 h-12 bg-amber-500/10 rounded-full blur-md"></div>
+                        <span class="text-[11px] font-semibold text-zinc-400">Sessions</span>
+                        <div class="mt-2 flex items-baseline gap-1">
+                            <span id="stat-sessions" class="text-2xl font-extrabold text-amber-400 tracking-tight">0</span>
+                            <span class="text-[10px] text-zinc-500 font-medium">logs</span>
+                        </div>
+                        <span id="stat-other-count" class="text-[10px] text-zinc-500 mt-1">0 custom</span>
+                    </div>
+                </div>
+
+                <!-- Time-of-Day Breakdown Pill Strip -->
+                <div class="mt-2.5 bg-zinc-900/60 border border-zinc-800/70 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]">
+                    <span class="text-zinc-400 font-medium">By Time:</span>
+                    <div class="flex items-center gap-2.5 font-semibold">
+                        <span class="text-amber-300" title="Morning (5am-12pm)">🌅 <span id="tod-morning">0</span></span>
+                        <span class="text-orange-400" title="Afternoon (12pm-5pm)">☀️ <span id="tod-afternoon">0</span></span>
+                        <span class="text-indigo-400" title="Evening (5pm-9pm)">🌆 <span id="tod-evening">0</span></span>
+                        <span class="text-purple-400" title="Night (9pm-5am)">🌙 <span id="tod-night">0</span></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Date & Time-of-Day Selector Bar -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Log Timestamp & Period
+                    </span>
+                    <button onclick="resetDateTimeToNow()" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 active:scale-95 transition">
+                        Sync Now
+                    </button>
+                </div>
+
+                <!-- Date & Exact Time Inputs -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="log-date" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Date</label>
+                        <input type="date" id="log-date" onchange="handleDateTimeChange()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label for="log-time" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Exact Time</label>
+                        <input type="time" id="log-time" onchange="handleDateTimeChange()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Time of Day Segmented Pills -->
+                <div>
+                    <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Time of Day Bucket</label>
+                    <div class="grid grid-cols-4 gap-1.5" id="tod-selector-group">
+                        <button type="button" data-tod="Morning" onclick="selectTimeOfDay('Morning')" class="tod-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 transition">🌅 Morning</button>
+                        <button type="button" data-tod="Afternoon" onclick="selectTimeOfDay('Afternoon')" class="tod-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 transition">☀️ Afternoon</button>
+                        <button type="button" data-tod="Evening" onclick="selectTimeOfDay('Evening')" class="tod-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 transition">🌆 Evening</button>
+                        <button type="button" data-tod="Night" onclick="selectTimeOfDay('Night')" class="tod-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 transition">🌙 Night</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quick-Log Pushups & Pullups Section -->
+            <section class="space-y-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Quick-Log Calisthenics</h2>
+
+                <!-- Pushups Quick-Log Card -->
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-sm">
+                                PU
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Pushups</h3>
+                                <p class="text-[11px] text-zinc-400">Tap preset or adjust counter</p>
+                            </div>
+                        </div>
+                        <!-- Quick Preset Chips -->
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="quickAdd('Pushups', 10, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-emerald-400 transition">+10</button>
+                            <button type="button" onclick="quickAdd('Pushups', 20, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-emerald-400 transition">+20</button>
+                            <button type="button" onclick="quickAdd('Pushups', 30, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-emerald-400 transition">+30</button>
+                        </div>
+                    </div>
+
+                    <!-- Rep & Set Stepper Controls -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-zinc-400 pl-1">Reps</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustCounter('pushup-reps', -5)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">−</button>
+                                <span id="pushup-reps" class="w-7 text-center text-sm font-extrabold text-white">15</span>
+                                <button type="button" onclick="adjustCounter('pushup-reps', 5)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-zinc-400 pl-1">Sets</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustCounter('pushup-sets', -1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">−</button>
+                                <span id="pushup-sets" class="w-5 text-center text-sm font-extrabold text-white">1</span>
+                                <button type="button" onclick="adjustCounter('pushup-sets', 1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="logCalisthenics('Pushups')" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition">
+                        Log Pushups
+                    </button>
+                </div>
+
+                <!-- Pullups Quick-Log Card -->
+                <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center font-bold text-sm">
+                                PL
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Pullups</h3>
+                                <p class="text-[11px] text-zinc-400">Tap preset or adjust counter</p>
+                            </div>
+                        </div>
+                        <!-- Quick Preset Chips -->
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="quickAdd('Pullups', 5, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-sky-400 transition">+5</button>
+                            <button type="button" onclick="quickAdd('Pullups', 10, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-sky-400 transition">+10</button>
+                            <button type="button" onclick="quickAdd('Pullups', 15, 1)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-xs font-bold text-sky-400 transition">+15</button>
+                        </div>
+                    </div>
+
+                    <!-- Rep & Set Stepper Controls -->
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-zinc-400 pl-1">Reps</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustCounter('pullup-reps', -1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">−</button>
+                                <span id="pullup-reps" class="w-7 text-center text-sm font-extrabold text-white">8</span>
+                                <button type="button" onclick="adjustCounter('pullup-reps', 1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-zinc-400 pl-1">Sets</span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="adjustCounter('pullup-sets', -1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">−</button>
+                                <span id="pullup-sets" class="w-5 text-center text-sm font-extrabold text-white">1</span>
+                                <button type="button" onclick="adjustCounter('pullup-sets', 1)" class="w-8 h-8 rounded-lg bg-zinc-800 active:bg-zinc-700 text-white font-bold flex items-center justify-center">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="logCalisthenics('Pullups')" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-sky-500/20 transition">
+                        Log Pullups
+                    </button>
+                </div>
+            </section>
+
+            <!-- Custom Workout Entry Form -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Log Custom Workout
+                    </h2>
+                    <span class="text-[11px] text-zinc-500">Squats, Dips, Running, etc.</span>
+                </div>
+
+                <form id="custom-workout-form" onsubmit="handleCustomWorkoutSubmit(event)" class="space-y-3">
+                    <div>
+                        <label for="custom-name" class="block text-[11px] font-semibold text-zinc-400 mb-1">Exercise / Activity Name</label>
+                        <input type="text" id="custom-name" required placeholder="e.g., Dips, Squats, Plank, 5K Run" list="exercise-suggestions" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-400">
+                        <datalist id="exercise-suggestions">
+                            <option value="Dips">
+                            <option value="Bodyweight Squats">
+                            <option value="Lunges">
+                            <option value="Plank">
+                            <option value="Burpees">
+                            <option value="Running">
+                            <option value="Bench Press">
+                            <option value="Deadlifts">
+                        </datalist>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="custom-reps" class="block text-[11px] font-semibold text-zinc-400 mb-1">Reps / Mins</label>
+                            <input type="number" id="custom-reps" min="1" value="12" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label for="custom-sets" class="block text-[11px] font-semibold text-zinc-400 mb-1">Sets</label>
+                            <input type="number" id="custom-sets" min="1" value="3" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+                        </div>
+                        <div>
+                            <label for="custom-unit" class="block text-[11px] font-semibold text-zinc-400 mb-1">Unit</label>
+                            <select id="custom-unit" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-sm font-semibold text-white focus:outline-none focus:border-amber-400">
+                                <option value="reps">reps</option>
+                                <option value="mins">mins</option>
+                                <option value="secs">secs</option>
+                                <option value="km">km</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="custom-notes" class="block text-[11px] font-semibold text-zinc-400 mb-1">Notes / Weight (Optional)</label>
+                        <input type="text" id="custom-notes" placeholder="e.g., +10kg weighted vest, felt strong" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/15 transition">
+                        Save Custom Workout
+                    </button>
+                </form>
+            </section>
+        </main>
+
+        <!-- TAB 2: CHRONOLOGICAL HISTORY & FILTER VIEW -->
+        <main id="view-history" class="hidden flex-1 px-4 pt-4 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-extrabold text-white">Workout History</h2>
+                    <p class="text-xs text-zinc-400">Chronological log across days & times</p>
+                </div>
+                <button onclick="exportDataJSON()" class="text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 px-3 py-1.5 rounded-xl transition">
+                    Backup JSON
+                </button>
+            </div>
+
+            <!-- Filter Controls Card -->
+            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Filter Logs</span>
+                    <button onclick="resetFilters()" class="text-[11px] font-semibold text-emerald-400 hover:underline">Reset All</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Date Filter -->
+                    <div>
+                        <label for="filter-date" class="block text-[10px] text-zinc-500 font-semibold mb-1">By Date</label>
+                        <input type="date" id="filter-date" onchange="renderHistory()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <!-- Time of Day Filter -->
+                    <div>
+                        <label for="filter-tod" class="block text-[10px] text-zinc-500 font-semibold mb-1">By Time of Day</label>
+                        <select id="filter-tod" onchange="renderHistory()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+                            <option value="ALL">All Times of Day</option>
+                            <option value="Morning">🌅 Morning</option>
+                            <option value="Afternoon">☀️ Afternoon</option>
+                            <option value="Evening">🌆 Evening</option>
+                            <option value="Night">🌙 Night</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Workout Type Pill Filters -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1" id="filter-type-pills">
+                    <button type="button" onclick="setTypeFilter('ALL')" data-filter-type="ALL" class="type-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-zinc-950 shrink-0 transition">All Types</button>
+                    <button type="button" onclick="setTypeFilter('Pushups')" data-filter-type="Pushups" class="type-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 border border-zinc-800 text-zinc-400 shrink-0 transition">Pushups</button>
+                    <button type="button" onclick="setTypeFilter('Pullups')" data-filter-type="Pullups" class="type-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 border border-zinc-800 text-zinc-400 shrink-0 transition">Pullups</button>
+                    <button type="button" onclick="setTypeFilter('CUSTOM')" data-filter-type="CUSTOM" class="type-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 border border-zinc-800 text-zinc-400 shrink-0 transition">Custom</button>
+                </div>
+            </div>
+
+            <!-- Filtered Summary Strip -->
+            <div class="flex items-center justify-between px-1 text-xs text-zinc-400">
+                <span id="history-count-label">Showing 0 logs</span>
+                <span id="history-volume-label" class="font-semibold text-zinc-300">Total Volume: 0</span>
+            </div>
+
+            <!-- Chronological Grouped History List -->
+            <div id="history-list-container" class="space-y-4 pb-6">
+                <!-- Populated dynamically via JavaScript -->
+            </div>
+        </main>
+
+        <!-- TAB 3: WORKOUT ALARMS & CUSTOM REMINDERS VIEW -->
+        <main id="view-alarms" class="hidden flex-1 px-4 pt-4 space-y-5 pb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-extrabold text-white">Workout Alarms</h2>
+                    <p class="text-xs text-zinc-400">Custom schedules & repeating interval reminders</p>
+                </div>
+                <button id="btn-notif-perm" onclick="requestNotificationPermission()" class="text-[11px] font-bold bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-amber-400 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                    <span>🔔</span>
+                    <span id="notif-perm-label">Enable Alerts</span>
+                </button>
+            </div>
+
+            <!-- Create / Edit Alarm Builder Card -->
+            <form id="alarm-builder-form" onsubmit="handleSaveAlarm(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                        <span>⏰</span> Create New Alarm
+                    </h3>
+                    <span class="text-[10px] text-zinc-500">Persists offline</span>
+                </div>
+
+                <!-- Alarm Label / Workout Target -->
+                <div class="space-y-1.5">
+                    <label for="alarm-label" class="block text-[11px] font-semibold text-zinc-400">Workout Target / Alarm Label</label>
+                    <input type="text" id="alarm-label" required value="Pushup Set" placeholder="e.g., Morning Pushups, Pullup Set, Full Workout" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                        <button type="button" onclick="setAlarmPresetTarget('Pushups', 20)" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-emerald-500/50 text-[11px] font-semibold text-emerald-400 shrink-0">Pushups (20)</button>
+                        <button type="button" onclick="setAlarmPresetTarget('Pullups', 10)" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-sky-500/50 text-[11px] font-semibold text-sky-400 shrink-0">Pullups (10)</button>
+                        <button type="button" onclick="setAlarmPresetTarget('Full Workout', 1)" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-amber-500/50 text-[11px] font-semibold text-amber-400 shrink-0">Full Workout</button>
+                        <button type="button" onclick="setAlarmPresetTarget('Squats', 25)" class="px-2.5 py-1 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-600 text-[11px] font-semibold text-zinc-300 shrink-0">Squats (25)</button>
+                    </div>
+                </div>
+
+                <!-- Quick-Log Target Reps when Alarm Fires -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="alarm-target-exercise" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Auto-Log Exercise</label>
+                        <select id="alarm-target-exercise" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-zinc-200 focus:outline-none focus:border-emerald-500">
+                            <option value="Pushups">Pushups</option>
+                            <option value="Pullups">Pullups</option>
+                            <option value="Custom">Custom (Uses Label)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="alarm-target-reps" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Quick-Log Reps</label>
+                        <input type="number" id="alarm-target-reps" min="1" value="20" required class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Recurrence Mode Toggle ('Once at scheduled time' vs 'Repeat every X hours / minutes') -->
+                <div class="space-y-2">
+                    <label class="block text-[11px] font-semibold text-zinc-400">How Often Should It Alarm?</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+                        <button type="button" id="mode-btn-once" onclick="setAlarmRecurrenceMode('once')" class="py-2 px-2 rounded-lg text-xs font-bold bg-emerald-500 text-zinc-950 transition">
+                            Once at Exact Time
+                        </button>
+                        <button type="button" id="mode-btn-interval" onclick="setAlarmRecurrenceMode('interval')" class="py-2 px-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition">
+                            Repeat Every X Hrs/Mins
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MODE A: Exact Scheduled Time Picker + Period Quick-Fills -->
+                <div id="alarm-mode-once-fields" class="space-y-2 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
+                    <div class="flex items-center justify-between">
+                        <label for="alarm-time" class="text-[11px] font-semibold text-zinc-400">Alarm Time</label>
+                        <input type="time" id="alarm-time" value="07:30" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-sm font-extrabold text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 pt-1">
+                        <button type="button" onclick="setAlarmTimeInput('07:30')" class="py-1.5 px-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[10px] font-semibold text-amber-300 transition">🌅 07:30</button>
+                        <button type="button" onclick="setAlarmTimeInput('13:30')" class="py-1.5 px-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[10px] font-semibold text-orange-300 transition">☀️ 13:30</button>
+                        <button type="button" onclick="setAlarmTimeInput('18:00')" class="py-1.5 px-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[10px] font-semibold text-indigo-300 transition">🌆 18:00</button>
+                        <button type="button" onclick="setAlarmTimeInput('21:30')" class="py-1.5 px-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[10px] font-semibold text-purple-300 transition">🌙 21:30</button>
+                    </div>
+                </div>
+
+                <!-- MODE B: Repeat Interval Every X Hours/Minutes Within Active Window -->
+                <div id="alarm-mode-interval-fields" class="hidden space-y-3 bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-zinc-400 mb-1.5">Repeat Frequency</label>
+                        <div class="grid grid-cols-4 gap-1.5 mb-2">
+                            <button type="button" onclick="setIntervalPreset(1, 'hours')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-emerald-400">1 hr</button>
+                            <button type="button" onclick="setIntervalPreset(2, 'hours')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-emerald-400">2 hrs</button>
+                            <button type="button" onclick="setIntervalPreset(3, 'hours')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-emerald-400">3 hrs</button>
+                            <button type="button" onclick="setIntervalPreset(4, 'hours')" class="py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-bold text-emerald-400">4 hrs</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="alarm-interval-val" class="block text-[10px] text-zinc-500 mb-1">Every</label>
+                                <input type="number" id="alarm-interval-val" min="1" max="720" value="2" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs font-extrabold text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label for="alarm-interval-unit" class="block text-[10px] text-zinc-500 mb-1">Unit</label>
+                                <select id="alarm-interval-unit" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                                    <option value="hours">Hours</option>
+                                    <option value="minutes">Minutes</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-zinc-800/80">
+                        <div>
+                            <label for="alarm-window-start" class="block text-[10px] text-zinc-500 mb-1">Active From (Start)</label>
+                            <input type="time" id="alarm-window-start" value="08:00" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label for="alarm-window-end" class="block text-[10px] text-zinc-500 mb-1">Until (End)</label>
+                            <input type="time" id="alarm-window-end" value="21:00" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Days of the Week Selector -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[11px] font-semibold text-zinc-400">Active Days</label>
+                        <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                            <button type="button" onclick="applyDayPreset('everyday')" class="text-emerald-400 hover:underline">Every Day</button>
+                            <span class="text-zinc-700">•</span>
+                            <button type="button" onclick="applyDayPreset('weekdays')" class="text-zinc-400 hover:text-zinc-200">Weekdays</button>
+                            <span class="text-zinc-700">•</span>
+                            <button type="button" onclick="applyDayPreset('weekends')" class="text-zinc-400 hover:text-zinc-200">Weekends</button>
+                            <span class="text-zinc-700">•</span>
+                            <button type="button" onclick="applyDayPreset('alternate')" class="text-zinc-400 hover:text-zinc-200">Alt Days</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1" id="alarm-days-group">
+                        <button type="button" data-day="1" onclick="toggleAlarmDay(1)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Mon</button>
+                        <button type="button" data-day="2" onclick="toggleAlarmDay(2)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Tue</button>
+                        <button type="button" data-day="3" onclick="toggleAlarmDay(3)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Wed</button>
+                        <button type="button" data-day="4" onclick="toggleAlarmDay(4)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Thu</button>
+                        <button type="button" data-day="5" onclick="toggleAlarmDay(5)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Fri</button>
+                        <button type="button" data-day="6" onclick="toggleAlarmDay(6)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Sat</button>
+                        <button type="button" data-day="0" onclick="toggleAlarmDay(0)" class="alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition">Sun</button>
+                    </div>
+                </div>
+
+                <!-- Sound & Vibration Controls -->
+                <div class="grid grid-cols-12 gap-2 items-end pt-1">
+                    <div class="col-span-6">
+                        <label for="alarm-sound" class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Alarm Chime</label>
+                        <select id="alarm-sound" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
+                            <option value="energetic">Energetic Bell</option>
+                            <option value="tactical">Tactical Beep</option>
+                            <option value="pulse">Pulse Chime</option>
+                            <option value="gentle">Gentle Tone</option>
+                        </select>
+                    </div>
+                    <div class="col-span-3">
+                        <button type="button" onclick="previewSelectedAlarmSound()" class="w-full py-2 px-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-emerald-400 transition">
+                            ▶ Test
+                        </button>
+                    </div>
+                    <div class="col-span-3">
+                        <button type="button" id="btn-toggle-vibrate" onclick="toggleAlarmVibrateOption()" class="w-full py-2 px-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition">
+                            📳 On
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition">
+                    Save Workout Alarm
+                </button>
+            </form>
+
+            <!-- Saved Alarms List -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Scheduled Alarms</h3>
+                    <span id="alarms-active-summary" class="text-[11px] font-semibold text-emerald-400">0 active</span>
+                </div>
+                <div id="alarms-list-container" class="space-y-2.5">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Fixed Navigation Bar (Android Material Style) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 px-4 py-2 flex items-center justify-around">
+            <button id="nav-btn-log" onclick="switchTab('log')" class="flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-emerald-400 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span class="text-[11px] font-bold">Track</span>
+            </button>
+
+            <button id="nav-btn-alarms" onclick="switchTab('alarms')" class="flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-zinc-500 hover:text-zinc-300 transition relative">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span class="text-[11px] font-bold">Alarms</span>
+                <span id="nav-alarm-count-badge" class="hidden absolute top-1 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-zinc-950 text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+            </button>
+
+            <button id="nav-btn-history" onclick="switchTab('history')" class="flex flex-col items-center gap-1 py-1.5 px-5 rounded-2xl text-zinc-500 hover:text-zinc-300 transition relative">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-[11px] font-bold">History</span>
+                <span id="history-badge-dot" class="hidden absolute top-1.5 right-4 w-2 h-2 rounded-full bg-emerald-400"></span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- FULL-SCREEN WORKOUT ALARM TRIGGER OVERLAY -->
+    <div id="alarm-trigger-overlay" class="fixed inset-0 z-[60] hidden bg-zinc-950/95 backdrop-blur-xl flex flex-col items-center justify-between p-6 text-center">
+        <div class="w-full max-w-sm pt-6 space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-extrabold uppercase tracking-widest animate-pulse">
+                ⏰ Workout Alarm
+            </span>
+            <p id="trigger-alarm-time" class="text-5xl font-black text-white tracking-tight pt-2">07:30 AM</p>
+            <p id="trigger-alarm-tod" class="text-xs font-semibold text-zinc-400">Morning Session</p>
+        </div>
+
+        <div class="w-full max-w-sm my-auto space-y-4">
+            <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-2xl shadow-emerald-500/30 animate-bounce">
+                <svg class="w-12 h-12 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11M6.5 17.5h11M4 9v6m16-6v6M2 10.5v3m20-3v3M9 6.5v11m6-11v11"/>
+                </svg>
+            </div>
+            <div>
+                <h2 id="trigger-alarm-label" class="text-2xl font-black text-white">Morning Pushups</h2>
+                <p id="trigger-alarm-sub" class="text-sm font-semibold text-emerald-400 mt-1">Target: 20 Pushups</p>
+            </div>
+        </div>
+
+        <div class="w-full max-w-sm space-y-3 pb-6">
+            <button onclick="handleAlarmQuickLog()" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-black text-sm uppercase tracking-wider shadow-xl shadow-emerald-500/25 transition">
+                ⚡ Quick Log Now (<span id="trigger-quicklog-btn-text">20 Pushups</span>)
+            </button>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="handleAlarmSnooze()" class="py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-300 font-extrabold text-xs uppercase tracking-wider transition">
+                    💤 Snooze 5 Min
+                </button>
+                <button onclick="dismissActiveAlarm()" class="py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-extrabold text-xs uppercase tracking-wider transition">
+                    ✕ Dismiss
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ANDROID INSTALL & APK PACKAGING GUIDE MODAL -->
+    <div id="apk-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-extrabold text-white">Install on Android / Build APK</h3>
+                </div>
+                <button onclick="closeApkModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <!-- Native PWA Prompt Button (Shows if browser triggers beforeinstallprompt) -->
+            <div id="native-install-box" class="hidden bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-emerald-400">One-Tap Android Install Ready</p>
+                    <p class="text-[11px] text-zinc-300">Install directly to your app drawer.</p>
+                </div>
+                <button id="btn-native-install" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-xs">Install Now</button>
+            </div>
+
+            <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+                <!-- Option 1 -->
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5">
+                    <h4 class="font-bold text-emerald-400 text-sm">Option 1: Instant Android PWA Install (No PC Needed)</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-zinc-400">
+                        <li>Open this file/URL in <strong class="text-zinc-200">Google Chrome</strong> on Android.</li>
+                        <li>Tap the <strong class="text-zinc-200">three-dots menu (⋮)</strong> in the top-right corner.</li>
+                        <li>Select <strong class="text-zinc-200">"Add to Home screen"</strong> or <strong class="text-zinc-200">"Install app"</strong>.</li>
+                        <li>It launches full-screen like a native app and saves all workouts offline via LocalStorage.</li>
+                    </ol>
+                </div>
+
+                <!-- Option 2 -->
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5">
+                    <h4 class="font-bold text-sky-400 text-sm">Option 2: Generate a Standalone .APK (PWABuilder)</h4>
+                    <ol class="list-decimal list-inside space-y-1 text-zinc-400">
+                        <li>Host this <code class="text-zinc-200 bg-zinc-900 px-1 rounded">index.html</code> freely on GitHub Pages, Vercel, or Netlify.</li>
+                        <li>Visit <strong class="text-zinc-200">pwabuilder.com</strong> and paste your hosted URL.</li>
+                        <li>Click <strong class="text-zinc-200">Package for Stores → Android</strong> and download the signed <code class="text-zinc-200 bg-zinc-900 px-1 rounded">.apk</code> file to sideload onto any Android phone.</li>
+                    </ol>
+                </div>
+
+                <!-- Option 3 -->
+                <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5">
+                    <h4 class="font-bold text-amber-400 text-sm">Option 3: Compile Offline .APK via Capacitor</h4>
+                    <p class="text-zinc-400">Run these commands in a folder containing <code class="text-zinc-200">index.html</code> inside a <code class="text-zinc-200">www/</code> directory:</p>
+                    <pre class="bg-zinc-900 border border-zinc-800 p-2.5 rounded-xl text-[11px] text-emerald-300 overflow-x-auto font-mono">npm init -y
+npm i @capacitor/core @capacitor/cli @capacitor/android
+npx cap init RepForge com.repforge.app --web-dir=www
+npx cap add android && npx cap open android</pre>
+                    <p class="text-[11px] text-zinc-500">Then click <strong class="text-zinc-300">Build → Build APK(s)</strong> in Android Studio.</p>
+                </div>
+            </div>
+
+            <button onclick="closeApkModal()" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider transition">
+                Got It
+            </button>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRMATION MODAL FOR DELETING A LOG (Never uses browser confirm()) -->
+    <div id="delete-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-xs rounded-3xl p-5 space-y-4 shadow-2xl">
+            <h3 class="text-base font-extrabold text-white">Delete Workout Log?</h3>
+            <p class="text-xs text-zinc-400">This entry will be permanently removed from your device's offline storage.</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="closeDeleteModal()" class="py-2.5 rounded-xl bg-zinc-800 text-zinc-300 font-bold text-xs">Cancel</button>
+                <button id="confirm-delete-btn" class="py-2.5 rounded-xl bg-rose-500 text-white font-bold text-xs">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. PWA MANIFEST & SERVICE WORKER SETUP
+        // ==========================================
+        (function initPWA() {
+            const manifestObj = {
+                name: "RepForge Workout Tracker",
+                short_name: "RepForge",
+                description: "Offline Calisthenics & Workout Tracker for Android",
+                start_url: "./",
+                display: "standalone",
+                background_color: "#09090b",
+                theme_color: "#09090b",
+                orientation: "portrait",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M140 160h232M140 352h232M96 200v112m320-112v112M56 228v56m400-56v56M184 160v192m144-192v192' stroke='%2309090b' stroke-width='36' stroke-linecap='round'/%3E%3C/svg%3E",
+                        sizes: "512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+            const stringManifest = JSON.stringify(manifestObj);
+            const blob = new Blob([stringManifest], { type: 'application/json' });
+            const manifestURL = URL.createObjectURL(blob);
+            document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+
+            // Register inline Service Worker if served over HTTP/HTTPS
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                const swCode = `
+                    const CACHE_NAME = 'repforge-v1';
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => self.clients.claim());
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+            }
+        })();
+
+        // Capture Android Chrome Install Prompt
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById('native-install-box').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-native-install').addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                document.getElementById('native-install-box').classList.add('hidden');
+            }
+            deferredInstallPrompt = null;
+        });
+
+        // ==========================================
+        // 2. STATE & LOCALSTORAGE PERSISTENCE
+        // ==========================================
+        const STORAGE_KEY = 'repforge_workouts_v1';
+        const ALARMS_STORAGE_KEY = 'repforge_alarms_v1';
+        let workouts = [];
+        let alarms = [];
+        let selectedTimeOfDay = 'Morning';
+        let dashboardPeriod = 'today'; // 'today' or 'week'
+        let activeTypeFilter = 'ALL';
+        let pendingDeleteId = null;
+
+        // Alarm Form & Engine State
+        let alarmRecurrenceMode = 'once'; // 'once' | 'interval'
+        let selectedAlarmDays = [1, 2, 3, 4, 5, 6, 0]; // Default Every Day
+        let alarmVibrateEnabled = true;
+        let activeRingingAlarm = null;
+        let alarmAudioLoopTimer = null;
+        let alarmVibrateLoopTimer = null;
+        let audioCtx = null;
+
+        // Load saved workouts safely
+        function loadWorkouts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                workouts = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(workouts)) workouts = [];
+            } catch (err) {
+                console.error("Failed to read localStorage:", err);
+                workouts = [];
+            }
+        }
+
+        // Save workouts safely
+        function saveWorkouts() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+            } catch (err) {
+                showToast("Storage full! Consider exporting a JSON backup.");
+            }
+        }
+
+        // Load & save alarms safely
+        function loadAlarms() {
+            try {
+                const raw = localStorage.getItem(ALARMS_STORAGE_KEY);
+                alarms = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(alarms)) alarms = [];
+            } catch (err) {
+                alarms = [];
+            }
+        }
+
+        function saveAlarms() {
+            try {
+                localStorage.setItem(ALARMS_STORAGE_KEY, JSON.stringify(alarms));
+            } catch (err) {
+                showToast("Unable to save alarm to localStorage.");
+            }
+        }
+
+        // ==========================================
+        // 3. DATE & TIME OF DAY HELPERS
+        // ==========================================
+        function getLocalDateString(dateObj = new Date()) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getLocalTimeString(dateObj = new Date()) {
+            const hours = String(dateObj.getHours()).padStart(2, '0');
+            const mins = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${hours}:${mins}`;
+        }
+
+        function classifyTimeOfDay(timeStr) {
+            const hour = parseInt(timeStr.split(':')[0], 10);
+            if (hour >= 5 && hour < 12) return 'Morning';
+            if (hour >= 12 && hour < 17) return 'Afternoon';
+            if (hour >= 17 && hour < 21) return 'Evening';
+            return 'Night';
+        }
+
+        function formatDisplayTime(timeStr24) {
+            const [hStr, mStr] = timeStr24.split(':');
+            let h = parseInt(hStr, 10);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return `${h}:${mStr} ${ampm}`;
+        }
+
+        function formatFriendlyDate(dateStr) {
+            const todayStr = getLocalDateString(new Date());
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayStr = getLocalDateString(yesterday);
+
+            if (dateStr === todayStr) return `Today (${dateStr})`;
+            if (dateStr === yesterdayStr) return `Yesterday (${dateStr})`;
+
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function getTodBadgeStyle(tod) {
+            switch (tod) {
+                case 'Morning': return { icon: '🌅', classes: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+                case 'Afternoon': return { icon: '☀️', classes: 'bg-orange-500/15 text-orange-300 border-orange-500/30' };
+                case 'Evening': return { icon: '🌆', classes: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' };
+                default: return { icon: '🌙', classes: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
+            }
+        }
+
+        // Sync inputs to right now
+        function resetDateTimeToNow() {
+            const now = new Date();
+            const dStr = getLocalDateString(now);
+            const tStr = getLocalTimeString(now);
+            document.getElementById('log-date').value = dStr;
+            document.getElementById('log-time').value = tStr;
+            const autoTod = classifyTimeOfDay(tStr);
+            selectTimeOfDay(autoTod);
+            updateHeaderLiveIndicator();
+        }
+
+        function handleDateTimeChange() {
+            const tStr = document.getElementById('log-time').value;
+            if (tStr) {
+                selectTimeOfDay(classifyTimeOfDay(tStr));
+            }
+        }
+
+        function selectTimeOfDay(tod) {
+            selectedTimeOfDay = tod;
+            document.querySelectorAll('.tod-btn').forEach(btn => {
+                if (btn.dataset.tod === tod) {
+                    btn.className = 'tod-btn py-2 px-1 rounded-xl text-[11px] font-bold border border-emerald-500 bg-emerald-500/15 text-emerald-300 transition shadow-sm';
+                } else {
+                    btn.className = 'tod-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200 transition';
+                }
+            });
+        }
+
+        function updateHeaderLiveIndicator() {
+            const now = new Date();
+            const tStr = getLocalTimeString(now);
+            const tod = classifyTimeOfDay(tStr);
+            document.getElementById('live-period-text').textContent = `${tod} • ${formatDisplayTime(tStr)}`;
+        }
+
+        // ==========================================
+        // 4. WORKOUT LOGGING ACTIONS
+        // ==========================================
+        function adjustCounter(elementId, delta) {
+            const el = document.getElementById(elementId);
+            let current = parseInt(el.textContent, 10) || 1;
+            current = Math.max(1, current + delta);
+            el.textContent = current;
+        }
+
+        function createWorkoutRecord({ name, category, reps, sets, unit, notes }) {
+            const dateInput = document.getElementById('log-date').value || getLocalDateString();
+            const timeInput = document.getElementById('log-time').value || getLocalTimeString();
+
+            const record = {
+                id: 'wk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                name: name.trim(),
+                category: category, // 'Pushups' | 'Pullups' | 'Custom'
+                reps: Number(reps),
+                sets: Number(sets),
+                totalVolume: Number(reps) * Number(sets),
+                unit: unit || 'reps',
+                notes: notes ? notes.trim() : '',
+                date: dateInput,
+                time: timeInput,
+                timeOfDay: selectedTimeOfDay,
+                createdAt: new Date(`${dateInput}T${timeInput}:00`).getTime() || Date.now()
+            };
+
+            workouts.unshift(record);
+            // Keep sorted chronologically newest first
+            workouts.sort((a, b) => {
+                const dtA = `${a.date}T${a.time}`;
+                const dtB = `${b.date}T${b.time}`;
+                return dtB.localeCompare(dtA);
+            });
+
+            saveWorkouts();
+            updateDashboard();
+            renderHistory();
+
+            // Subtle haptic vibration on supported Android devices
+            if (navigator.vibrate) {
+                navigator.vibrate(35);
+            }
+
+            const volText = record.sets > 1 ? `${record.sets}×${record.reps} ${record.unit}` : `${record.reps} ${record.unit}`;
+            showToast(`Logged ${volText} ${record.name} (${record.timeOfDay})`);
+        }
+
+        function quickAdd(type, reps, sets) {
+            createWorkoutRecord({
+                name: type,
+                category: type,
+                reps: reps,
+                sets: sets,
+                unit: 'reps',
+                notes: 'Quick-log'
+            });
+        }
+
+        function logCalisthenics(type) {
+            const prefix = type === 'Pushups' ? 'pushup' : 'pullup';
+            const reps = parseInt(document.getElementById(`${prefix}-reps`).textContent, 10) || 10;
+            const sets = parseInt(document.getElementById(`${prefix}-sets`).textContent, 10) || 1;
+
+            createWorkoutRecord({
+                name: type,
+                category: type,
+                reps: reps,
+                sets: sets,
+                unit: 'reps',
+                notes: ''
+            });
+        }
+
+        function handleCustomWorkoutSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('custom-name').value;
+            const reps = document.getElementById('custom-reps').value;
+            const sets = document.getElementById('custom-sets').value;
+            const unit = document.getElementById('custom-unit').value;
+            const notes = document.getElementById('custom-notes').value;
+
+            if (!name.trim()) return;
+
+            createWorkoutRecord({
+                name: name,
+                category: 'Custom',
+                reps: reps,
+                sets: sets,
+                unit: unit,
+                notes: notes
+            });
+
+            // Reset name & notes for convenience
+            document.getElementById('custom-name').value = '';
+            document.getElementById('custom-notes').value = '';
+        }
+
+        // ==========================================
+        // 5. DASHBOARD CALCULATIONS
+        // ==========================================
+        function setDashboardPeriod(period) {
+            dashboardPeriod = period;
+            const btnToday = document.getElementById('btn-period-today');
+            const btnWeek = document.getElementById('btn-period-week');
+
+            if (period === 'today') {
+                btnToday.className = 'px-3 py-1 rounded-lg bg-zinc-800 text-white shadow transition';
+                btnWeek.className = 'px-3 py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition';
+            } else {
+                btnWeek.className = 'px-3 py-1 rounded-lg bg-zinc-800 text-white shadow transition';
+                btnToday.className = 'px-3 py-1 rounded-lg text-zinc-400 hover:text-zinc-200 transition';
+            }
+            updateDashboard();
+        }
+
+        function updateDashboard() {
+            const todayStr = getLocalDateString(new Date());
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+            const weekStartStr = getLocalDateString(sevenDaysAgo);
+
+            const filtered = workouts.filter(w => {
+                if (dashboardPeriod === 'today') return w.date === todayStr;
+                return w.date >= weekStartStr && w.date <= todayStr;
+            });
+
+            let pushupsReps = 0, pushupsSets = 0;
+            let pullupsReps = 0, pullupsSets = 0;
+            let customSessions = 0;
+            const todCounts = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
+
+            filtered.forEach(w => {
+                const vol = Number(w.reps) * Number(w.sets);
+                if (w.category === 'Pushups') {
+                    pushupsReps += vol;
+                    pushupsSets += Number(w.sets);
+                } else if (w.category === 'Pullups') {
+                    pullupsReps += vol;
+                    pullupsSets += Number(w.sets);
+                } else {
+                    customSessions += 1;
+                }
+
+                if (todCounts.hasOwnProperty(w.timeOfDay)) {
+                    todCounts[w.timeOfDay] += 1;
+                }
+            });
+
+            document.getElementById('stat-pushups').textContent = pushupsReps.toLocaleString();
+            document.getElementById('stat-pushups-sets').textContent = `${pushupsSets} ${pushupsSets === 1 ? 'set' : 'sets'}`;
+
+            document.getElementById('stat-pullups').textContent = pullupsReps.toLocaleString();
+            document.getElementById('stat-pullups-sets').textContent = `${pullupsSets} ${pullupsSets === 1 ? 'set' : 'sets'}`;
+
+            document.getElementById('stat-sessions').textContent = filtered.length;
+            document.getElementById('stat-other-count').textContent = `${customSessions} custom`;
+
+            document.getElementById('tod-morning').textContent = todCounts.Morning;
+            document.getElementById('tod-afternoon').textContent = todCounts.Afternoon;
+            document.getElementById('tod-evening').textContent = todCounts.Evening;
+            document.getElementById('tod-night').textContent = todCounts.Night;
+        }
+
+        // ==========================================
+        // 6. CHRONOLOGICAL HISTORY & FILTERING
+        // ==========================================
+        function setTypeFilter(type) {
+            activeTypeFilter = type;
+            document.querySelectorAll('.type-filter-btn').forEach(btn => {
+                if (btn.dataset.filterType === type) {
+                    btn.className = 'type-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 shrink-0 transition';
+                } else {
+                    btn.className = 'type-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 shrink-0 transition';
+                }
+            });
+            renderHistory();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-date').value = '';
+            document.getElementById('filter-tod').value = 'ALL';
+            setTypeFilter('ALL');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-list-container');
+            const filterDate = document.getElementById('filter-date').value;
+            const filterTod = document.getElementById('filter-tod').value;
+
+            const filtered = workouts.filter(w => {
+                if (filterDate && w.date !== filterDate) return false;
+                if (filterTod !== 'ALL' && w.timeOfDay !== filterTod) return false;
+                if (activeTypeFilter === 'Pushups' && w.category !== 'Pushups') return false;
+                if (activeTypeFilter === 'Pullups' && w.category !== 'Pullups') return false;
+                if (activeTypeFilter === 'CUSTOM' && w.category !== 'Custom') return false;
+                return true;
+            });
+
+            document.getElementById('history-count-label').textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'log' : 'logs'}`;
+            const totalRepsVolume = filtered.reduce((acc, item) => acc + (item.unit === 'reps' ? item.totalVolume : 0), 0);
+            document.getElementById('history-volume-label').textContent = `Total Reps: ${totalRepsVolume.toLocaleString()}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-8 text-center space-y-2">
+                        <p class="text-sm font-bold text-zinc-300">No workouts found</p>
+                        <p class="text-xs text-zinc-500">Log a set on the Track tab or adjust your active filters.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Group logs chronologically by Date
+            const groupedByDate = {};
+            filtered.forEach(item => {
+                if (!groupedByDate[item.date]) groupedByDate[item.date] = [];
+                groupedByDate[item.date].push(item);
+            });
+
+            const sortedDates = Object.keys(groupedByDate).sort((a, b) => b.localeCompare(a));
+
+            container.innerHTML = sortedDates.map(dateKey => {
+                const dayLogs = groupedByDate[dateKey];
+                const dayPushups = dayLogs.filter(x => x.category === 'Pushups').reduce((s, x) => s + x.totalVolume, 0);
+                const dayPullups = dayLogs.filter(x => x.category === 'Pullups').reduce((s, x) => s + x.totalVolume, 0);
+
+                const itemsHTML = dayLogs.map(log => {
+                    const todBadge = getTodBadgeStyle(log.timeOfDay);
+                    let accentColor = 'text-amber-400 bg-amber-500/15';
+                    if (log.category === 'Pushups') accentColor = 'text-emerald-400 bg-emerald-500/15';
+                    if (log.category === 'Pullups') accentColor = 'text-sky-400 bg-sky-500/15';
+
+                    const setsDisplay = log.sets > 1 ? `${log.sets} sets × ${log.reps} ${log.unit}` : `${log.reps} ${log.unit}`;
+
+                    return `
+                        <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${accentColor}">
+                                        ${escapeHTML(log.name)}
+                                    </span>
+                                    <span class="text-xs font-bold text-white">
+                                        ${setsDisplay}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px] text-zinc-400">
+                                    <span class="px-2 py-0.5 rounded-md border text-[10px] font-semibold ${todBadge.classes}">
+                                        ${todBadge.icon} ${log.timeOfDay}
+                                    </span>
+                                    <span class="font-mono text-zinc-400">${formatDisplayTime(log.time)}</span>
+                                </div>
+                                ${log.notes ? `<p class="text-[11px] text-zinc-500 truncate">${escapeHTML(log.notes)}</p>` : ''}
+                            </div>
+
+                            <button onclick="requestDeleteLog('${log.id}')" aria-label="Delete workout entry" class="p-2.5 rounded-xl bg-zinc-950 hover:bg-rose-500/15 text-zinc-500 hover:text-rose-400 border border-zinc-800/80 transition shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between px-1">
+                            <h3 class="text-xs font-extrabold text-zinc-300">${formatFriendlyDate(dateKey)}</h3>
+                            <div class="flex items-center gap-2 text-[11px] font-semibold">
+                                ${dayPushups > 0 ? `<span class="text-emerald-400">${dayPushups} PU</span>` : ''}
+                                ${dayPullups > 0 ? `<span class="text-sky-400">${dayPullups} PL</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            ${itemsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. NAVIGATION, MODALS & UTILITIES
+        // ==========================================
+        function switchTab(tab) {
+            const viewLog = document.getElementById('view-log');
+            const viewHistory = document.getElementById('view-history');
+            const viewAlarms = document.getElementById('view-alarms');
+
+            const btnLog = document.getElementById('nav-btn-log');
+            const btnHistory = document.getElementById('nav-btn-history');
+            const btnAlarms = document.getElementById('nav-btn-alarms');
+
+            viewLog.classList.add('hidden');
+            viewHistory.classList.add('hidden');
+            viewAlarms.classList.add('hidden');
+
+            btnLog.classList.replace('text-emerald-400', 'text-zinc-500');
+            btnHistory.classList.replace('text-emerald-400', 'text-zinc-500');
+            btnAlarms.classList.replace('text-emerald-400', 'text-zinc-500');
+
+            if (tab === 'log') {
+                viewLog.classList.remove('hidden');
+                btnLog.classList.replace('text-zinc-500', 'text-emerald-400');
+            } else if (tab === 'alarms') {
+                viewAlarms.classList.remove('hidden');
+                btnAlarms.classList.replace('text-zinc-500', 'text-emerald-400');
+                renderAlarmsList();
+                updateNotifPermissionButton();
+            } else {
+                viewHistory.classList.remove('hidden');
+                btnHistory.classList.replace('text-zinc-500', 'text-emerald-400');
+                renderHistory();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = msg;
+            banner.classList.remove('opacity-0', '-translate-y-2');
+            banner.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.remove('opacity-100', 'translate-y-0');
+                banner.classList.add('opacity-0', '-translate-y-2');
+            }, 2600);
+        }
+
+        function openApkModal() {
+            document.getElementById('apk-modal').classList.remove('hidden');
+        }
+
+        function closeApkModal() {
+            document.getElementById('apk-modal').classList.add('hidden');
+        }
+
+        function requestDeleteLog(id) {
+            pendingDeleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+            if (pendingDeleteId) {
+                workouts = workouts.filter(w => w.id !== pendingDeleteId);
+                saveWorkouts();
+                updateDashboard();
+                renderHistory();
+                showToast("Workout entry deleted.");
+            }
+            closeDeleteModal();
+        });
+
+        function exportDataJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(workouts, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `repforge_backup_${getLocalDateString()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Backup JSON downloaded!");
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, function (m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+
+        // ==========================================
+        // 8. WORKOUT ALARM & CUSTOM REMINDER ENGINE
+        // ==========================================
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playSynthesizedChime(soundType = 'energetic') {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const now = ctx.currentTime;
+
+            function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.25) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now + startOffset);
+
+                gain.gain.setValueAtTime(0.001, now + startOffset);
+                gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(now + startOffset);
+                osc.stop(now + startOffset + duration + 0.02);
+            }
+
+            if (soundType === 'energetic') {
+                // Rising triad bell arpeggio
+                playTone(523.25, 0.00, 0.22, 'triangle', 0.3); // C5
+                playTone(659.25, 0.14, 0.22, 'triangle', 0.3); // E5
+                playTone(783.99, 0.28, 0.25, 'triangle', 0.32); // G5
+                playTone(1046.5, 0.42, 0.45, 'sine', 0.35); // C6
+            } else if (soundType === 'tactical') {
+                // Sharp double-double tactical beep
+                playTone(880, 0.00, 0.11, 'square', 0.16);
+                playTone(880, 0.15, 0.11, 'square', 0.16);
+                playTone(1174.66, 0.38, 0.18, 'square', 0.18);
+            } else if (soundType === 'pulse') {
+                // Rhythmic workout pulse
+                playTone(440, 0.00, 0.18, 'sawtooth', 0.15);
+                playTone(554.37, 0.22, 0.18, 'sawtooth', 0.15);
+                playTone(659.25, 0.44, 0.35, 'triangle', 0.25);
+            } else {
+                // Gentle harmonic chime
+                playTone(440, 0.00, 0.45, 'sine', 0.22);
+                playTone(659.25, 0.25, 0.55, 'sine', 0.2);
+            }
+        }
+
+        function previewSelectedAlarmSound() {
+            const sound = document.getElementById('alarm-sound').value;
+            playSynthesizedChime(sound);
+            if (alarmVibrateEnabled && navigator.vibrate) {
+                navigator.vibrate([120, 80, 120]);
+            }
+            showToast("Playing alarm preview...");
+        }
+
+        function setAlarmPresetTarget(exerciseName, defaultReps) {
+            document.getElementById('alarm-label').value = `${exerciseName} Set`;
+            const exSelect = document.getElementById('alarm-target-exercise');
+            if (exerciseName === 'Pushups' || exerciseName === 'Pullups') {
+                exSelect.value = exerciseName;
+            } else {
+                exSelect.value = 'Custom';
+            }
+            document.getElementById('alarm-target-reps').value = defaultReps;
+        }
+
+        function setAlarmRecurrenceMode(mode) {
+            alarmRecurrenceMode = mode;
+            const btnOnce = document.getElementById('mode-btn-once');
+            const btnInterval = document.getElementById('mode-btn-interval');
+            const fieldsOnce = document.getElementById('alarm-mode-once-fields');
+            const fieldsInterval = document.getElementById('alarm-mode-interval-fields');
+
+            if (mode === 'once') {
+                btnOnce.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-emerald-500 text-zinc-950 transition';
+                btnInterval.className = 'py-2 px-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition';
+                fieldsOnce.classList.remove('hidden');
+                fieldsInterval.classList.add('hidden');
+            } else {
+                btnInterval.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-emerald-500 text-zinc-950 transition';
+                btnOnce.className = 'py-2 px-2 rounded-lg text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition';
+                fieldsInterval.classList.remove('hidden');
+                fieldsOnce.classList.add('hidden');
+            }
+        }
+
+        function setAlarmTimeInput(time24) {
+            document.getElementById('alarm-time').value = time24;
+        }
+
+        function setIntervalPreset(val, unit) {
+            document.getElementById('alarm-interval-val').value = val;
+            document.getElementById('alarm-interval-unit').value = unit;
+        }
+
+        function toggleAlarmDay(dayIdx) {
+            if (selectedAlarmDays.includes(dayIdx)) {
+                if (selectedAlarmDays.length === 1) {
+                    showToast("At least 1 active day must be selected.");
+                    return;
+                }
+                selectedAlarmDays = selectedAlarmDays.filter(d => d !== dayIdx);
+            } else {
+                selectedAlarmDays.push(dayIdx);
+            }
+            refreshAlarmDayButtons();
+        }
+
+        function applyDayPreset(preset) {
+            if (preset === 'everyday') selectedAlarmDays = [1, 2, 3, 4, 5, 6, 0];
+            else if (preset === 'weekdays') selectedAlarmDays = [1, 2, 3, 4, 5];
+            else if (preset === 'weekends') selectedAlarmDays = [6, 0];
+            else if (preset === 'alternate') selectedAlarmDays = [1, 3, 5, 0];
+            refreshAlarmDayButtons();
+        }
+
+        function refreshAlarmDayButtons() {
+            document.querySelectorAll('.alarm-day-btn').forEach(btn => {
+                const day = Number(btn.dataset.day);
+                if (selectedAlarmDays.includes(day)) {
+                    btn.className = 'alarm-day-btn py-2 rounded-xl text-[11px] font-bold bg-emerald-500 text-zinc-950 transition';
+                } else {
+                    btn.className = 'alarm-day-btn py-2 rounded-xl text-[11px] font-semibold bg-zinc-950 border border-zinc-800 text-zinc-500 transition';
+                }
+            });
+        }
+
+        function toggleAlarmVibrateOption() {
+            alarmVibrateEnabled = !alarmVibrateEnabled;
+            const btn = document.getElementById('btn-toggle-vibrate');
+            if (alarmVibrateEnabled) {
+                btn.className = 'w-full py-2 px-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition';
+                btn.textContent = '📳 On';
+            } else {
+                btn.className = 'w-full py-2 px-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-500 transition';
+                btn.textContent = '📳 Off';
+            }
+        }
+
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast("System notifications not supported in this browser.");
+                return;
+            }
+            Notification.requestPermission().then(perm => {
+                updateNotifPermissionButton();
+                if (perm === 'granted') {
+                    showToast("System alarm notifications enabled!");
+                } else {
+                    showToast("Notifications blocked. In-app alarms still active.");
+                }
+            });
+        }
+
+        function updateNotifPermissionButton() {
+            const labelEl = document.getElementById('notif-perm-label');
+            const btnEl = document.getElementById('btn-notif-perm');
+            if (!('Notification' in window)) {
+                labelEl.textContent = 'In-App Only';
+                return;
+            }
+            if (Notification.permission === 'granted') {
+                labelEl.textContent = 'Alerts Active';
+                btnEl.className = 'text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5';
+            } else {
+                labelEl.textContent = 'Enable Alerts';
+            }
+        }
+
+        function handleSaveAlarm(e) {
+            e.preventDefault();
+            // Unlock AudioContext on user gesture
+            getAudioContext();
+
+            const label = document.getElementById('alarm-label').value.trim() || 'Workout Reminder';
+            const targetExercise = document.getElementById('alarm-target-exercise').value;
+            const targetReps = Math.max(1, parseInt(document.getElementById('alarm-target-reps').value, 10) || 10);
+            const sound = document.getElementById('alarm-sound').value;
+
+            const newAlarm = {
+                id: 'alm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                label,
+                targetExercise,
+                targetReps,
+                mode: alarmRecurrenceMode, // 'once' | 'interval'
+                time: document.getElementById('alarm-time').value || '07:30',
+                intervalValue: Math.max(1, parseInt(document.getElementById('alarm-interval-val').value, 10) || 2),
+                intervalUnit: document.getElementById('alarm-interval-unit').value, // 'hours' | 'minutes'
+                windowStart: document.getElementById('alarm-window-start').value || '08:00',
+                windowEnd: document.getElementById('alarm-window-end').value || '21:00',
+                days: [...selectedAlarmDays],
+                sound,
+                vibrate: alarmVibrateEnabled,
+                enabled: true,
+                snoozeUntil: null,
+                lastTriggeredKey: ''
+            };
+
+            alarms.unshift(newAlarm);
+            saveAlarms();
+            renderAlarmsList();
+            updateNextAlarmIndicators();
+            showToast(`Alarm "${label}" saved!`);
+        }
+
+        function toggleAlarmEnabled(id) {
+            getAudioContext();
+            const alm = alarms.find(a => a.id === id);
+            if (!alm) return;
+            alm.enabled = !alm.enabled;
+            alm.snoozeUntil = null;
+            saveAlarms();
+            renderAlarmsList();
+            updateNextAlarmIndicators();
+            showToast(alm.enabled ? `Enabled "${alm.label}"` : `Paused "${alm.label}"`);
+        }
+
+        function deleteAlarm(id) {
+            alarms = alarms.filter(a => a.id !== id);
+            saveAlarms();
+            renderAlarmsList();
+            updateNextAlarmIndicators();
+            showToast("Alarm removed.");
+        }
+
+        function formatDaysSummary(daysArr) {
+            if (daysArr.length === 7) return 'Every Day';
+            const sorted = [...daysArr].sort();
+            if (sorted.join(',') === '1,2,3,4,5') return 'Mon – Fri';
+            if (sorted.join(',') === '0,6') return 'Sat, Sun';
+            const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            // Order Monday-first for readability
+            const monFirst = [1, 2, 3, 4, 5, 6, 0].filter(d => daysArr.includes(d));
+            return monFirst.map(d => names[d]).join(', ');
+        }
+
+        function renderAlarmsList() {
+            const container = document.getElementById('alarms-list-container');
+            const activeCount = alarms.filter(a => a.enabled).length;
+            document.getElementById('alarms-active-summary').textContent = `${activeCount} active`;
+
+            if (alarms.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-6 text-center space-y-1.5">
+                        <p class="text-sm font-bold text-zinc-300">No workout alarms yet</p>
+                        <p class="text-xs text-zinc-500">Set an exact time or repeating interval reminder above.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = alarms.map(alm => {
+                const scheduleText = alm.mode === 'once'
+                    ? formatDisplayTime(alm.time)
+                    : `Every ${alm.intervalValue} ${alm.intervalUnit === 'hours' ? (alm.intervalValue === 1 ? 'hr' : 'hrs') : 'mins'}`;
+
+                const subWindowText = alm.mode === 'interval'
+                    ? `Window: ${formatDisplayTime(alm.windowStart)} – ${formatDisplayTime(alm.windowEnd)}`
+                    : `Target: ${alm.targetReps} ${alm.targetExercise === 'Custom' ? alm.label : alm.targetExercise}`;
+
+                const snoozeBadge = alm.snoozeUntil && alm.snoozeUntil > Date.now()
+                    ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[10px] font-bold">Snoozed until ${formatDisplayTime(getLocalTimeString(new Date(alm.snoozeUntil)))}</span>`
+                    : '';
+
+                return `
+                    <div class="bg-zinc-900 border ${alm.enabled ? 'border-zinc-800' : 'border-zinc-900 opacity-60'} rounded-2xl p-3.5 flex items-center justify-between gap-3 transition">
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-base font-black ${alm.enabled ? 'text-white' : 'text-zinc-400'}">${scheduleText}</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold truncate">${escapeHTML(alm.label)}</span>
+                                ${snoozeBadge}
+                            </div>
+                            <p class="text-[11px] font-medium text-zinc-400">${subWindowText}</p>
+                            <div class="flex items-center gap-2 text-[10px] font-semibold text-zinc-500 pt-0.5">
+                                <span class="text-zinc-300">${formatDaysSummary(alm.days)}</span>
+                                <span>•</span>
+                                <span>${alm.vibrate ? '📳' : '🔇'} ${alm.sound}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <!-- On/Off Toggle Switch -->
+                            <button type="button" onclick="toggleAlarmEnabled('${alm.id}')" aria-label="Toggle Alarm" class="w-12 h-7 rounded-full p-1 transition ${alm.enabled ? 'bg-emerald-500' : 'bg-zinc-800'} flex items-center">
+                                <span class="w-5 h-5 rounded-full bg-zinc-950 shadow transform transition ${alm.enabled ? 'translate-x-5' : 'translate-x-0'}"></span>
+                            </button>
+
+                            <button type="button" onclick="deleteAlarm('${alm.id}')" aria-label="Delete Alarm" class="p-2 rounded-xl bg-zinc-950 hover:bg-rose-500/15 text-zinc-500 hover:text-rose-400 border border-zinc-800 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function timeToMinutes(hhmm) {
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesToHHMM(totalMins) {
+            const h = Math.floor(totalMins / 60) % 24;
+            const m = totalMins % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        // Compute the next upcoming occurrence across all enabled alarms
+        function computeNextAlarmOccurrence(now = new Date()) {
+            const activeAlarms = alarms.filter(a => a.enabled);
+            if (activeAlarms.length === 0) return null;
+
+            let earliest = null;
+
+            activeAlarms.forEach(alm => {
+                // Check active snooze first
+                if (alm.snoozeUntil && alm.snoozeUntil > now.getTime()) {
+                    const dt = new Date(alm.snoozeUntil);
+                    if (!earliest || dt < earliest.dateObj) {
+                        earliest = { dateObj: dt, alarm: alm, isSnooze: true };
+                    }
+                    return;
+                }
+
+                // Look ahead up to 7 days
+                for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+                    const candidateDate = new Date(now);
+                    candidateDate.setDate(now.getDate() + dayOffset);
+                    candidateDate.setSeconds(0, 0);
+
+                    const dayOfWeek = candidateDate.getDay();
+                    if (!alm.days.includes(dayOfWeek)) continue;
+
+                    if (alm.mode === 'once') {
+                        const [h, m] = alm.time.split(':').map(Number);
+                        candidateDate.setHours(h, m, 0, 0);
+                        if (candidateDate > now) {
+                            if (!earliest || candidateDate < earliest.dateObj) {
+                                earliest = { dateObj: candidateDate, alarm: alm, isSnooze: false };
+                            }
+                            break;
+                        }
+                    } else {
+                        // Interval mode within windowStart..windowEnd
+                        const startMins = timeToMinutes(alm.windowStart);
+                        const endMins = timeToMinutes(alm.windowEnd);
+                        const stepMins = alm.intervalUnit === 'hours' ? alm.intervalValue * 60 : alm.intervalValue;
+                        if (stepMins <= 0 || endMins < startMins) continue;
+
+                        for (let mins = startMins; mins <= endMins; mins += stepMins) {
+                            const h = Math.floor(mins / 60);
+                            const m = mins % 60;
+                            const slotDate = new Date(candidateDate);
+                            slotDate.setHours(h, m, 0, 0);
+                            if (slotDate > now) {
+                                if (!earliest || slotDate < earliest.dateObj) {
+                                    earliest = { dateObj: slotDate, alarm: alm, isSnooze: false };
+                                }
+                                dayOffset = 8; // break outer loop
+                                break;
+                            }
+                        }
+                    }
+                }
+            });
+
+            return earliest;
+        }
+
+        function updateNextAlarmIndicators() {
+            const activeCount = alarms.filter(a => a.enabled).length;
+            const navBadge = document.getElementById('nav-alarm-count-badge');
+            const headerPill = document.getElementById('header-next-alarm-pill');
+            const headerPillText = document.getElementById('header-next-alarm-text');
+            const bannerText = document.getElementById('banner-next-alarm-info');
+            const bannerDot = document.getElementById('next-alarm-dot');
+
+            if (activeCount > 0) {
+                navBadge.textContent = activeCount;
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+            }
+
+            const nextOcc = computeNextAlarmOccurrence(new Date());
+            if (!nextOcc) {
+                headerPill.classList.add('hidden');
+                bannerText.textContent = 'No active alarms scheduled';
+                bannerDot.className = 'w-2 h-2 rounded-full bg-zinc-600 shrink-0';
+                return;
+            }
+
+            const timeStr = formatDisplayTime(getLocalTimeString(nextOcc.dateObj));
+            const todayStr = getLocalDateString(new Date());
+            const occDateStr = getLocalDateString(nextOcc.dateObj);
+            const dayPrefix = occDateStr === todayStr
+                ? 'Today'
+                : nextOcc.dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+
+            headerPill.classList.remove('hidden');
+            headerPillText.textContent = timeStr;
+            bannerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+            bannerText.textContent = `${dayPrefix} ${timeStr} • ${nextOcc.alarm.label}`;
+        }
+
+        // Background 1-second precision alarm checker
+        function checkAlarmsTick() {
+            const now = new Date();
+            const currentMinuteKey = `${getLocalDateString(now)}_${getLocalTimeString(now)}`;
+            const currentDay = now.getDay();
+            const currentMinsOfDay = now.getHours() * 60 + now.getMinutes();
+
+            if (activeRingingAlarm) return; // Already ringing
+
+            for (let i = 0; i < alarms.length; i++) {
+                const alm = alarms[i];
+                if (!alm.enabled) continue;
+                if (alm.lastTriggeredKey === currentMinuteKey) continue;
+
+                let shouldTrigger = false;
+
+                // 1. Check Snooze
+                if (alm.snoozeUntil && now.getTime() >= alm.snoozeUntil) {
+                    shouldTrigger = true;
+                    alm.snoozeUntil = null;
+                }
+                // 2. Check Regular Schedule
+                else if (alm.days.includes(currentDay)) {
+                    if (alm.mode === 'once') {
+                        if (getLocalTimeString(now) === alm.time) {
+                            shouldTrigger = true;
+                        }
+                    } else {
+                        const startMins = timeToMinutes(alm.windowStart);
+                        const endMins = timeToMinutes(alm.windowEnd);
+                        const stepMins = alm.intervalUnit === 'hours' ? alm.intervalValue * 60 : alm.intervalValue;
+                        if (stepMins > 0 && currentMinsOfDay >= startMins && currentMinsOfDay <= endMins) {
+                            if ((currentMinsOfDay - startMins) % stepMins === 0) {
+                                shouldTrigger = true;
+                            }
+                        }
+                    }
+                }
+
+                if (shouldTrigger) {
+                    alm.lastTriggeredKey = currentMinuteKey;
+                    saveAlarms();
+                    triggerWorkoutAlarm(alm, now);
+                    break;
+                }
+            }
+        }
+
+        function triggerWorkoutAlarm(alm, triggerTime = new Date()) {
+            activeRingingAlarm = alm;
+            const tStr = getLocalTimeString(triggerTime);
+            const tod = classifyTimeOfDay(tStr);
+
+            document.getElementById('trigger-alarm-time').textContent = formatDisplayTime(tStr);
+            document.getElementById('trigger-alarm-tod').textContent = `${tod} Workout Reminder`;
+            document.getElementById('trigger-alarm-label').textContent = alm.label;
+
+            const exerciseDisplay = alm.targetExercise === 'Custom' ? alm.label : alm.targetExercise;
+            document.getElementById('trigger-alarm-sub').textContent = `Target: ${alm.targetReps} ${exerciseDisplay}`;
+            document.getElementById('trigger-quicklog-btn-text').textContent = `${alm.targetReps} ${exerciseDisplay}`;
+
+            document.getElementById('alarm-trigger-overlay').classList.remove('hidden');
+
+            // Start Sound Loop
+            playSynthesizedChime(alm.sound);
+            clearInterval(alarmAudioLoopTimer);
+            alarmAudioLoopTimer = setInterval(() => {
+                playSynthesizedChime(alm.sound);
+            }, 1800);
+
+            // Start Vibration Loop
+            if (alm.vibrate && navigator.vibrate) {
+                navigator.vibrate([400, 200, 400]);
+                clearInterval(alarmVibrateLoopTimer);
+                alarmVibrateLoopTimer = setInterval(() => {
+                    navigator.vibrate([400, 200, 400]);
+                }, 1800);
+            }
+
+            // Fire OS Notification if permitted
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(`⏰ RepForge: ${alm.label}`, {
+                        body: `Time for ${alm.targetReps} ${exerciseDisplay}! Tap to log your set.`,
+                        tag: alm.id
+                    });
+                } catch (e) {}
+            }
+
+            updateNextAlarmIndicators();
+            renderAlarmsList();
+        }
+
+        function stopAlarmMediaLoops() {
+            clearInterval(alarmAudioLoopTimer);
+            clearInterval(alarmVibrateLoopTimer);
+            alarmAudioLoopTimer = null;
+            alarmVibrateLoopTimer = null;
+            if (navigator.vibrate) {
+                navigator.vibrate(0);
+            }
+        }
+
+        function dismissActiveAlarm() {
+            stopAlarmMediaLoops();
+            activeRingingAlarm = null;
+            document.getElementById('alarm-trigger-overlay').classList.add('hidden');
+            updateNextAlarmIndicators();
+            renderAlarmsList();
+        }
+
+        function handleAlarmSnooze() {
+            if (activeRingingAlarm) {
+                const alm = alarms.find(a => a.id === activeRingingAlarm.id);
+                if (alm) {
+                    alm.snoozeUntil = Date.now() + 5 * 60 * 1000;
+                    saveAlarms();
+                }
+            }
+            dismissActiveAlarm();
+            showToast("Snoozed for 5 minutes.");
+        }
+
+        function handleAlarmQuickLog() {
+            if (activeRingingAlarm) {
+                const alm = activeRingingAlarm;
+                resetDateTimeToNow();
+                const isStandard = alm.targetExercise === 'Pushups' || alm.targetExercise === 'Pullups';
+                createWorkoutRecord({
+                    name: isStandard ? alm.targetExercise : alm.label,
+                    category: isStandard ? alm.targetExercise : 'Custom',
+                    reps: alm.targetReps,
+                    sets: 1,
+                    unit: 'reps',
+                    notes: `Logged from alarm (${alm.label})`
+                });
+            }
+            dismissActiveAlarm();
+        }
+
+        // ==========================================
+        // 9. INITIALIZATION ON LOAD
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadWorkouts();
+            loadAlarms();
+            resetDateTimeToNow();
+            updateDashboard();
+            renderHistory();
+            renderAlarmsList();
+            updateNextAlarmIndicators();
+            updateNotifPermissionButton();
+
+            setInterval(updateHeaderLiveIndicator, 30000);
+            setInterval(checkAlarmsTick, 1000);
+        });
+    </script>
+</body>
+</html>
